@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Aslanov Chat Gold</title>
+    <meta name="theme-color" content="#008069"> <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23008069'%3E%3Cpath d='M12 2C6.477 2 2 6.477 2 12c0 1.821.487 3.53 1.338 5L2.5 21.5l4.5-.838A9.956 9.956 0 0 0 12 22c5.523 0 10-4.477 10-10S17.523 2 12 2zm0 2c4.418 0 8 3.582 8 8 0 4.418-3.582 8-8 8a7.96 7.96 0 0 1-3.398-.759l-2.957.55.786-2.827A7.96 7.96 0 0 1 4 12c0-4.418 3.582-8 8-8z'/%3E%3C/svg%3E">
+
+    <style>
+        /* === НАСТРОЙКИ ТЕМ (Day / Night) === */
+        :root {
+            --primary: #008069; 
+            --bg-body: #d1d7db; 
+            --bg-chat: #efeae2; 
+            --white: #ffffff;
+            --panel-bg: #f0f2f5; 
+            --msg-out: #d9fdd3; 
+            --msg-in: #ffffff;
+            --text-main: #111b21; 
+            --text-sec: #667781; 
+            --border: #e9edef;
+            --uid-color: #54656f;
+        }
+
+        /* Темная тема */
+        [data-theme="dark"] {
+            --primary: #00a884; 
+            --bg-body: #090e11; 
+            --bg-chat: #0b141a; 
+            --white: #111b21;
+            --panel-bg: #202c33; 
+            --msg-out: #005c4b; 
+            --msg-in: #202c33;
+            --text-main: #e9edef; 
+            --text-sec: #aebac1; 
+            --border: #222e35;
+            --uid-color: #8696a0;
+        }
+
+        /* === ОСНОВА === */
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: var(--bg-body); 
+            color: var(--text-main); 
+            margin: 0; 
+            height: 100vh; 
+            display: flex; 
+            justify-content: center; 
+            overflow: hidden; /* Чтобы не скроллился весь сайт */
+        }
+
+        #app { 
+            display: flex; 
+            width: 100%; 
+            height: 100vh; 
+            max-width: 1600px; 
+            background: var(--white); 
+            position: relative; 
+            box-shadow: 0 0 20px rgba(0,0,0,0.1); 
+        }
+
+        /* === БОКОВАЯ ПАНЕЛЬ (КОНТАКТЫ) === */
+        .sidebar { 
+            width: 100%; 
+            max-width: 380px; 
+            border-right: 1px solid var(--border); 
+            display: flex; 
+            flex-direction: column; 
+            background: var(--white); 
+            z-index: 10; 
+            transition: transform 0.3s ease-in-out; 
+        }
+
+        /* === ЧАТ === */
+        .chat-area { 
+            flex: 1; 
+            display: flex; 
+            flex-direction: column; 
+            background-color: var(--bg-chat); 
+            position: relative; 
+            width: 100%;
+        }
+
+        /* Фон чата с узором */
+        .chat-area::before { 
+            content: ""; 
+            position: absolute; 
+            inset: 0; 
+            opacity: 0.06; 
+            pointer-events: none; 
+            background-image: url("https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png"); 
+            background-repeat: repeat; 
+        }
+        [data-theme="dark"] .chat-area::before { opacity: 0.04; filter: invert(1); }
+
+        /* === АДАПТАЦИЯ ПОД ТЕЛЕФОН (MOBILE) === */
+        @media (max-width: 768px) {
+            .sidebar { 
+                width: 100%; 
+                max-width: none; 
+                position: absolute; 
+                height: 100%; 
+            }
+            .chat-area { 
+                width: 100%; 
+                position: absolute; 
+                height: 100%; 
+                transform: translateX(100%); /* Спрятан справа */
+                transition: transform 0.3s ease-in-out; 
+                z-index: 20; 
+            }
+            /* Класс, который вешается на body, когда открыт чат */
+            body.chat-open .chat-area { transform: translateX(0); }
+            body.chat-open .sidebar { transform: translateX(-20%); opacity: 0; pointer-events: none; } 
+        }
+
+        /* Шапка */
+        .header { 
+            background: var(--panel-bg); 
+            min-height: 70px; 
+            padding: 10px; 
+            display: flex; 
+            align-items: center; 
+            justify-content: space-between; 
+            border-bottom: 1px solid var(--border); 
+        }
+
+        /* Профиль в шапке */
+        .profile-box { display: flex; align-items: center; gap: 10px; flex: 1; overflow: hidden;}
+        .avatar { 
+            width: 48px; height: 48px; 
+            background: #ccc; border-radius: 50%; 
+            color: white; display: flex; align-items: center; justify-content: center; 
+            font-weight: bold; font-size: 20px; flex-shrink: 0; 
+            background-size: cover; background-position: center; cursor: pointer; position: relative;
+        }
+        /* Корона для админа */
+        .avatar.admin::after { 
+            content: "👑"; position: absolute; bottom: -2px; right: -2px; 
+            font-size: 16px; background: rgba(0,0,0,0.5); border-radius: 50%; padding: 2px;
+        }
+        
+        .user-info { display: flex; flex-direction: column; overflow: hidden; }
+        .user-name { font-weight: bold; font-size: 16px; color: var(--text-main); }
+        .user-uid { font-size: 11px; color: var(--primary); margin-top: 2px; cursor: pointer; border: 1px solid var(--primary); border-radius: 4px; padding: 1px 4px; width: fit-content; }
+
+        /* Кнопки меню */
+        .menu-btns { display: flex; gap: 5px; }
+        .btn-icon { background: none; border: none; font-size: 22px; color: var(--text-sec); padding: 8px; cursor: pointer; border-radius: 50%; }
+        .btn-icon:hover { background: rgba(0,0,0,0.05); }
+
+        /* Список контактов */
+        .contacts-list { flex: 1; overflow-y: auto; }
+        .contact-item { display: flex; align-items: center; padding: 12px 15px; cursor: pointer; border-bottom: 1px solid var(--border); }
+        .contact-item:active { background: var(--panel-bg); }
+        .c-info { margin-left: 15px; }
+        .c-name { font-weight: 500; font-size: 16px; color: var(--text-main); }
+        .c-sub { font-size: 13px; color: var(--text-sec); }
+
+        /* Сообщения */
+        .messages-box { flex: 1; padding: 10px 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; z-index: 2; }
+        .msg { 
+            max-width: 80%; padding: 6px 10px; border-radius: 7.5px; 
+            font-size: 15px; line-height: 1.3; 
+            word-wrap: break-word; color: var(--text-main); 
+            position: relative; box-shadow: 0 1px 0.5px rgba(0,0,0,0.13);
+        }
+        .msg.mine { align-self: flex-end; background: var(--msg-out); border-radius: 7.5px 0 7.5px 7.5px; }
+        .msg.theirs { align-self: flex-start; background: var(--msg-in); border-radius: 0 7.5px 7.5px 7.5px; }
+        .msg img { max-width: 100%; border-radius: 5px; display: block; margin-bottom: 5px; }
+
+        /* Поле ввода */
+        .input-area { background: var(--panel-bg); padding: 8px 10px; display: flex; align-items: center; gap: 8px; z-index: 2; }
+        .input-area input { flex: 1; padding: 10px 15px; border-radius: 20px; border: none; outline: none; font-size: 16px; background: var(--white); color: var(--text-main); }
+
+        /* Экран входа */
+        #authBox { position: fixed; inset: 0; background: var(--bg-body); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 1000; padding: 20px; }
+        .card { background: var(--white); padding: 25px; border-radius: 12px; width: 100%; max-width: 340px; text-align: center; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        .card h2 { color: var(--primary); margin-top: 0; }
+        .card input, .card select { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid var(--border); border-radius: 8px; background: var(--panel-bg); color: var(--text-main); box-sizing: border-box; font-size: 16px; }
+        .card button { width: 100%; padding: 12px; background: var(--primary); color: white; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 16px; margin-top: 10px; }
+        
+        /* Модальные окна */
+        .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: none; justify-content: center; align-items: center; z-index: 2000; padding: 20px; }
+        
+        /* Кнопка назад (только на мобильном) */
+        #btnBack { display: none; margin-right: 5px; font-size: 24px; color: var(--text-sec); border: none; background: none; }
+        @media (max-width: 768px) { #btnBack { display: block; } }
+
+        /* Загрузка */
+        #loader { position: fixed; inset: 0; background: var(--white); z-index: 5000; display: flex; align-items: center; justify-content: center; }
+        .spinner { border: 4px solid var(--panel-bg); border-top: 4px solid var(--primary); border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+    </style>
+</head>
+<body>
+
+<input type="file" id="avatarInput" accept="image/*" style="display:none">
+<input type="file" id="chatFileInput" accept="image/*" style="display:none">
+
+<div id="loader"><div class="spinner"></div></div>
+
+<div id="authBox">
+    <div class="card">
+        <h2>Aslanov Chat</h2>
+        
+        <select id="langSelect" onchange="changeLanguage()">
+            <option value="ru">🇷🇺 Русский</option>
+            <option value="az">🇦🇿 Azərbaycan</option>
+            <option value="en">🇺🇸 English</option>
+            <option value="tr">🇹🇷 Türkçe</option>
+        </select>
+
+        <input id="email" type="email" placeholder="Email">
+        <input id="pass" type="password" placeholder="Пароль">
+        
+        <input id="adminCode" type="password" placeholder="Код Админа (если есть)">
+        
+        <button id="btnLogin" data-lang="login">Войти</button>
+        <button id="btnReg" data-lang="reg" style="background:#e9edef; color:#111b21;">Регистрация</button>
+    </div>
+</div>
+
+<div id="nickModal" class="modal">
+    <div class="card">
+        <h3 data-lang="nickTitle">Ваш Никнейм</h3>
+        <input id="nickInput" placeholder="@nickname">
+        <button onclick="saveNickname()" data-lang="save">Сохранить</button>
+    </div>
+</div>
+
+<div id="app" style="display:none">
+    
+    <div class="sidebar">
+        <div class="header">
+            <div class="profile-box">
+                <div class="avatar" id="myAvatar" title="Сменить фото"></div>
+                <div class="user-info">
+                    <span class="user-name" id="myNickDisplay">...</span>
+                    <span class="user-uid" id="myUidDisplay" onclick="copyMyUid()">UID: Загрузка...</span>
+                </div>
+            </div>
+            
+            <div class="menu-btns">
+                <button class="btn-icon" id="btnSpy" onclick="loadAllChatsAdmin()" style="display:none; color:red;">👁️</button>
+                <button class="btn-icon" onclick="toggleTheme()">🌗</button>
+                <button class="btn-icon" onclick="showAddModal()">➕</button>
+                <button class="btn-icon" onclick="doLogout()">🚪</button>
+            </div>
+        </div>
+
+        <div id="contactsList" class="contacts-list"></div>
+    </div>
+
+    <div class="chat-area">
+        <div class="header" id="chatHeader" style="display:none;">
+            <div style="display:flex; align-items:center;">
+                <button id="btnBack" onclick="closeChat()">❮</button> 
+                <div class="avatar" id="headerAvatar" style="width:36px; height:36px; font-size:14px; margin-right:10px;"></div>
+                <div class="user-name" id="headerName">...</div>
+            </div>
+        </div>
+
+        <div id="noChatStub" style="flex:1; display:flex; align-items:center; justify-content:center; color:var(--text-sec); flex-direction:column;">
+            <h2 style="color:var(--border); font-size:50px; margin:0;">💬</h2>
+            <p data-lang="selectChat">Выберите чат</p>
+        </div>
+
+        <div id="messagesList" class="messages-box" style="display:none;"></div>
+
+        <div id="inputBox" class="input-area" style="display:none;">
+            <button class="btn-icon" onclick="document.getElementById('chatFileInput').click()">📎</button>
+            <input id="msgInput" placeholder="...">
+            <button id="sendBtn" class="btn-icon" style="color:var(--primary);">➤</button>
+        </div>
+    </div>
+</div>
+
+<div id="addModal" class="modal">
+    <div class="card">
+        <h3 data-lang="addTitle">Добавить друга</h3>
+        <input id="searchInp" placeholder="UID или @nickname">
+        <button onclick="handleAddFriend()" data-lang="addBtn">Добавить</button>
+        <button onclick="document.getElementById('addModal').style.display='none'" style="background:none; color:gray; margin-top:5px;" data-lang="cancel">Отмена</button>
+    </div>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+    import { getFirestore, collection, addDoc, onSnapshot, query, where, orderBy, setDoc, doc, deleteDoc, updateDoc, getDocs, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+    const IMGBB_API_KEY = "18e68e76fd52faa2debe47783c906fde"; 
+    const firebaseConfig = {
+        apiKey: "AIzaSyCq4IuYRYx4a78u5uf4cc-WrpdWks3BLrg",
+        authDomain: "aslanovchat-e4964.firebaseapp.com",
+        projectId: "aslanovchat-e4964",
+        storageBucket: "aslanovchat-e4964.appspot.com",
+        messagingSenderId: "110257571643",
+        appId: "1:110257571643:web:6dd1529642fc6b665e991e"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    setPersistence(auth, browserLocalPersistence).catch(console.error);
+
+    let currentUser = null;
+    let isAdmin = false;
+    let currentChatId = null;
+    let unsubMsgs = null;
+    let currentLang = 'ru';
+
+    // === ЯЗЫКИ ===
+    const texts = {
+        ru: { login: "Войти", reg: "Регистрация", nickTitle: "Придумай Никнейм", save: "Сохранить", selectChat: "Выберите чат", addTitle: "Найти друга", addBtn: "Добавить", cancel: "Закрыть", passPh: "Пароль", msgPh: "Сообщение..." },
+        az: { login: "Giriş", reg: "Qeydiyyat", nickTitle: "Ləqəb seçin", save: "Yadda saxla", selectChat: "Söhbət seçin", addTitle: "Dost tap", addBtn: "Əlavə et", cancel: "Bağla", passPh: "Şifrə", msgPh: "Mesaj..." },
+        en: { login: "Log In", reg: "Register", nickTitle: "Choose Nickname", save: "Save", selectChat: "Select a chat", addTitle: "Find Friend", addBtn: "Add", cancel: "Close", passPh: "Password", msgPh: "Message..." },
+        tr: { login: "Giriş Yap", reg: "Kayıt Ol", nickTitle: "Kullanıcı Adı", save: "Kaydet", selectChat: "Sohbet seçin", addTitle: "Arkadaş Bul", addBtn: "Ekle", cancel: "Kapat", passPh: "Şifre", msgPh: "Mesaj..." }
+    };
+
+    // Загрузка темы из памяти
+    if(localStorage.getItem('theme') === 'dark') document.body.setAttribute('data-theme', 'dark');
+
+    window.changeLanguage = () => {
+        currentLang = document.getElementById('langSelect').value;
+        const t = texts[currentLang];
+        document.getElementById('btnLogin').innerText = t.login;
+        document.getElementById('btnReg').innerText = t.reg;
+        document.getElementById('pass').placeholder = t.passPh;
+        document.getElementById('msgInput').placeholder = t.msgPh;
+        document.querySelectorAll('[data-lang]').forEach(el => {
+            if(t[el.dataset.lang]) el.innerText = t[el.dataset.lang];
+        });
+    };
+
+    // === ВХОД / РЕГИСТРАЦИЯ ===
+    document.getElementById('btnLogin').onclick = () => doAuth(true);
+    document.getElementById('btnReg').onclick = () => doAuth(false);
+
+    async function doAuth(isLogin) {
+        const email = document.getElementById('email').value;
+        const pass = document.getElementById('pass').value;
+        const code = document.getElementById('adminCode').value; // Код админа при входе
+        
+        try {
+            let cred;
+            if(isLogin) cred = await signInWithEmailAndPassword(auth, email, pass);
+            else cred = await createUserWithEmailAndPassword(auth, email, pass);
+            
+            // Если введен код админа - делаем админом
+            let setAdmin = (code === "Huseyn8181");
+            
+            if (!isLogin || setAdmin) {
+                await setDoc(doc(db, "users", cred.user.uid), { 
+                    email: email, 
+                    uid: cred.user.uid,
+                    isAdmin: setAdmin // Запишется true, если код верный
+                }, { merge: true });
+            }
+        } catch(e) { alert("Ошибка: " + e.message); }
+    }
+    
+    window.doLogout = () => signOut(auth);
+
+    onAuthStateChanged(auth, async user => {
+        document.getElementById('loader').style.display = 'none';
+        if(user) {
+            currentUser = user;
+            document.getElementById('authBox').style.display = 'none';
+            document.getElementById('app').style.display = 'flex';
+            
+            const snap = await getDoc(doc(db, "users", user.uid));
+            const data = snap.data();
+            isAdmin = data.isAdmin || false; 
+            
+            updateProfileUI(data);
+            
+            // Если нет ника, просим создать
+            if(!data.nickname) document.getElementById('nickModal').style.display = 'flex';
+            // Если админ, показываем глаз
+            if(isAdmin) document.getElementById('btnSpy').style.display = 'block';
+
+            loadContacts();
+        } else {
+            document.getElementById('authBox').style.display = 'flex';
+            document.getElementById('app').style.display = 'none';
+        }
+    });
+
+    function updateProfileUI(data) {
+        const av = document.getElementById('myAvatar');
+        av.className = isAdmin ? "avatar admin" : "avatar";
+        av.style.backgroundImage = data.photoURL ? `url(${data.photoURL})` : "none";
+        av.innerText = data.photoURL ? "" : data.email[0].toUpperCase();
+        
+        document.getElementById('myNickDisplay').innerText = data.nickname ? "@"+data.nickname : data.email.split('@')[0];
+        
+        // ПОКАЗЫВАЕМ UID
+        document.getElementById('myUidDisplay').innerText = "UID: " + data.uid;
+    }
+    
+    window.copyMyUid = () => {
+        navigator.clipboard.writeText(currentUser.uid);
+        alert("UID скопирован!");
+    }
+
+    // === ШПИОН (SPY MODE) ===
+    window.loadAllChatsAdmin = async () => {
+        if(!isAdmin) return;
+        const list = document.getElementById('contactsList');
+        list.innerHTML = "<div style='padding:10px; font-weight:bold; color:red; text-align:center;'>🕵️ ВСЕ ЧАТЫ (SPY)</div>";
+        
+        const q = query(collection(db, "chats"));
+        const snap = await getDocs(q);
+        
+        snap.forEach(d => {
+            const chatId = d.id;
+            const div = document.createElement('div');
+            div.className = "contact-item";
+            div.innerHTML = `
+                <div class="avatar" style="font-size:12px; background:#333;">👁️</div>
+                <div class="c-info">
+                    <div class="c-name" style="font-size:12px;">${chatId.substring(0,20)}...</div>
+                    <div class="c-sub" style="color:red;">Нажмите для просмотра</div>
+                </div>`;
+            div.onclick = () => openChat(chatId, "🕵️ Чат ID: " + chatId.substring(0,8));
+            list.appendChild(div);
+        });
+    };
+
+    // === КОНТАКТЫ ===
+    function loadContacts() {
+        onSnapshot(query(collection(db, "users", currentUser.uid, "contacts"), orderBy("time", "desc")), snap => {
+            const list = document.getElementById('contactsList');
+            list.innerHTML = "";
+            snap.forEach(d => {
+                const c = d.data();
+                const div = document.createElement('div');
+                div.className = "contact-item";
+                div.innerHTML = `<div class="avatar">${c.name[0]}</div><div class="c-info"><div class="c-name">${c.name}</div></div>`;
+                
+                getDoc(doc(db, "users", c.uid)).then(u => {
+                    if(u.exists() && u.data().photoURL) {
+                        div.querySelector('.avatar').style.backgroundImage = `url(${u.data().photoURL})`;
+                        div.querySelector('.avatar').innerText = "";
+                    }
+                });
+                div.onclick = () => openChat(c.uid, c.name);
+                list.appendChild(div);
+            });
+        });
+    }
+
+    // === ЧАТ ===
+    async function openChat(identifier, name) {
+        document.body.classList.add('chat-open'); // Для телефона
+        
+        if(identifier.includes("_")) currentChatId = identifier; // Админ режим
+        else currentChatId = [currentUser.uid, identifier].sort().join("_");
+
+        document.getElementById('noChatStub').style.display = 'none';
+        document.getElementById('chatHeader').style.display = 'flex';
+        document.getElementById('messagesList').style.display = 'flex';
+        document.getElementById('inputBox').style.display = 'flex';
+        document.getElementById('headerName').innerText = name;
+        document.getElementById('headerAvatar').innerText = name[0];
+
+        // Пытаемся загрузить фото собеседника в шапку
+        if(!identifier.includes("_")) {
+            getDoc(doc(db, "users", identifier)).then(u => {
+                 if(u.exists() && u.data().photoURL) {
+                     document.getElementById('headerAvatar').style.backgroundImage = `url(${u.data().photoURL})`;
+                     document.getElementById('headerAvatar').innerText = "";
+                 }
+            });
+        }
+
+        if(unsubMsgs) unsubMsgs();
+        
+        const q = query(collection(db, "chats", currentChatId, "messages"), orderBy("time", "asc"));
+        unsubMsgs = onSnapshot(q, snap => {
+            const list = document.getElementById('messagesList');
+            list.innerHTML = "";
+            snap.forEach(d => {
+                const m = d.data();
+                const isMine = m.uid === currentUser.uid;
+                const div = document.createElement('div');
+                div.className = `msg ${isMine ? 'mine' : 'theirs'}`;
+                
+                // Удаление (своего или если админ)
+                if(isAdmin || isMine) {
+                    div.ondblclick = async () => {
+                        if(confirm("Удалить сообщение?")) await deleteDoc(doc(db, "chats", currentChatId, "messages", d.id));
+                    }
+                }
+
+                if(m.type === 'image') div.innerHTML = `<img src="${m.text}" onclick="window.open('${m.text}')">`;
+                else div.innerHTML = m.text;
+                
+                list.appendChild(div);
+            });
+            list.scrollTop = list.scrollHeight;
+        });
+    }
+
+    window.closeChat = () => document.body.classList.remove('chat-open');
+
+    // === ОТПРАВКА ===
+    document.getElementById('sendBtn').onclick = sendText;
+    async function sendText() {
+        const txt = document.getElementById('msgInput').value.trim();
+        if(!txt || !currentChatId) return;
+        document.getElementById('msgInput').value = "";
+        await addDoc(collection(db, "chats", currentChatId, "messages"), { uid: currentUser.uid, text: txt, type: 'text', time: Date.now() });
+    }
+
+    // === ФОТО, АВАТАРКИ, ТЕМА ===
+    document.getElementById('myAvatar').onclick = () => document.getElementById('avatarInput').click();
+    document.getElementById('avatarInput').onchange = (e) => uploadImg(e.target.files[0], url => {
+        updateDoc(doc(db, "users", currentUser.uid), { photoURL: url });
+        alert("Фото профиля обновлено!");
+        location.reload();
+    });
+    
+    document.getElementById('chatFileInput').onchange = (e) => uploadImg(e.target.files[0], url => addDoc(collection(db, "chats", currentChatId, "messages"), { uid: currentUser.uid, text: url, type: 'image', time: Date.now() }));
+
+    async function uploadImg(file, cb) {
+        if(!file) return;
+        const fd = new FormData(); fd.append("image", file);
+        try {
+            const res = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`, { method:"POST", body:fd });
+            const data = await res.json();
+            if(data.success) cb(data.data.url);
+        } catch(e) { alert("Ошибка загрузки"); }
+    }
+
+    window.showAddModal = () => document.getElementById('addModal').style.display='flex';
+    
+    window.saveNickname = async () => {
+        const n = document.getElementById('nickInput').value.trim();
+        if(n) { await updateDoc(doc(db, "users", currentUser.uid), { nickname: n }); document.getElementById('nickModal').style.display='none'; location.reload(); }
+    };
+    
+    window.handleAddFriend = async () => {
+        const v = document.getElementById('searchInp').value.trim();
+        if(!v) return;
+        let uid = v; 
+        let name = "User";
+        if(v.startsWith("@")) {
+            const snap = await getDocs(query(collection(db, "users"), where("nickname", "==", v.substring(1))));
+            if(!snap.empty) { uid = snap.docs[0].id; name = snap.docs[0].data().email.split('@')[0]; }
+            else return alert("Пользователь не найден");
+        }
+        await setDoc(doc(db, "users", currentUser.uid, "contacts", uid), { uid, name, time: Date.now() });
+        document.getElementById('addModal').style.display='none';
+    };
+    
+    window.toggleTheme = () => {
+        if(document.body.hasAttribute('data-theme')) {
+            document.body.removeAttribute('data-theme');
+            localStorage.setItem('theme', 'light');
+        } else {
+            document.body.setAttribute('data-theme', 'dark');
+            localStorage.setItem('theme', 'dark');
+        }
+    };
+</script>
+</body>
+</html>
